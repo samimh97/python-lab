@@ -20,23 +20,47 @@
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
   // ---------- progress (saved in this browser) ----------
-  const STORE_KEY = "pythonlab.v1";
+  // Guest progress lives under GUEST_KEY; a signed-in account caches its progress
+  // under GUEST_KEY + ".u." + uid (js/cloud.js keeps that in sync with the server).
+  const GUEST_KEY = "pythonlab.v1";
+  const THEME_KEY = "pythonlab.theme";
+  const readJSON = (key) => { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (_) { return null; } };
   const Store = {
-    data: { solved: {}, code: {}, hints: {}, last: null, playground: null, theme: null },
-    load() {
-      try { Object.assign(this.data, JSON.parse(localStorage.getItem(STORE_KEY) || "{}")); } catch (_) {}
+    key: GUEST_KEY,
+    data: Sync.empty(),
+    listeners: new Set(),
+    load(key) {
+      this.key = key;
+      this.data = Sync.normalise(readJSON(key));
+    },
+    write() {
+      try { localStorage.setItem(this.key, JSON.stringify(this.data)); return true; }
+      catch (_) { toast("Couldn't save progress: browser storage is full or disabled."); return false; }
     },
     save() {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(this.data)); }
-      catch (_) { toast("Couldn't save progress: browser storage is full or disabled."); }
+      if (this.write()) this.listeners.forEach((fn) => fn());
+    },
+    touch(field, id) {   // record when something changed, so devices can be merged
+      const now = Date.now();
+      if (id == null) this.data[field] = now; else this.data[field][id] = now;
+    },
+    // replace progress with a merged copy (from the server); true if solved/last changed
+    apply(progress) {
+      const before = JSON.stringify([Object.keys(this.data.solved).sort(), this.data.last]);
+      this.data = Sync.normalise(progress);
+      this.write();
+      return before !== JSON.stringify([Object.keys(this.data.solved).sort(), this.data.last]);
     },
   };
-  Store.load();
+  // migrate the theme out of the old progress object
+  (() => { const old = readJSON(GUEST_KEY); if (old && old.theme && !localStorage.getItem(THEME_KEY)) localStorage.setItem(THEME_KEY, old.theme); })();
+  const lastUid = localStorage.getItem("pythonlab.lastUid");
+  Store.load(lastUid ? `${GUEST_KEY}.u.${lastUid}` : GUEST_KEY);   // optimistic: restore the last account's cache
   const saveSoon = debounce(() => Store.save(), 400);
 
   // ---------- theme ----------
   function applyTheme() {
-    const t = Store.data.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const t = localStorage.getItem(THEME_KEY) || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     document.documentElement.dataset.theme = t;
     const b = $("#theme-btn");
     if (b) b.textContent = t === "dark" ? "☀️" : "🌙";
@@ -266,7 +290,7 @@
     const resetBtn = el("button", { class: "btn ghost", title: "Start again from the starter code" }, "↺ Reset");
 
     const cm = makeEditor(edHost, saved != null ? saved : ex.starter, { onRun: () => doRun(), onCheck: () => doCheck() });
-    cm.on("change", () => { Store.data.code[ex.id] = cm.getValue(); saveSoon(); });
+    cm.on("change", () => { Store.data.code[ex.id] = cm.getValue(); Store.touch("codeTs", ex.id); saveSoon(); });
 
     async function doRun() {
       if (runBtn._stop || checkBtn._stop) { PyRunner.stop(); return; }
@@ -324,7 +348,7 @@
     };
     hintBtn.onclick = () => {
       showHints(Math.min(ex.hints.length, hintsShown + 1));
-      Store.data.hints[ex.id] = hintsShown; saveSoon();
+      Store.data.hints[ex.id] = hintsShown; Store.touch("hintsTs", ex.id); saveSoon();
     };
     if (!ex.hints.length) hintBtn.hidden = true;
     else if (Store.data.hints[ex.id]) showHints(Math.min(ex.hints.length, Store.data.hints[ex.id]));
@@ -351,7 +375,7 @@
     let resetArmed = false;
     resetBtn.onclick = () => {
       if (!resetArmed) { resetArmed = true; resetBtn.textContent = "Erase my code?"; setTimeout(() => { resetArmed = false; resetBtn.textContent = "↺ Reset"; }, 3000); return; }
-      cm.setValue(ex.starter); delete Store.data.code[ex.id]; Store.save();
+      cm.setValue(ex.starter); Store.data.code[ex.id] = ex.starter; Store.touch("codeTs", ex.id); Store.save();
       resetBtn.textContent = "↺ Reset"; resetArmed = false;
     };
 
@@ -463,20 +487,26 @@
       try {
         const data = JSON.parse(await f.text());
         if (!data || typeof data.solved !== "object") throw new Error("not a progress file");
-        Object.assign(Store.data, data); Store.save(); toast("Progress imported ✓"); route();
+        const incoming = Sync.normalise(data);
+        const now = Date.now();
+        for (const id of Object.keys(incoming.code)) incoming.codeTs[id] = incoming.codeTs[id] || now;
+        for (const id of Object.keys(incoming.solved)) incoming.solved[id] = Math.max(incoming.solved[id] || now, incoming.resetAt || 0, Store.data.resetAt || 0);
+        incoming.resetAt = 0;
+        Store.data = Sync.merge(Store.data, incoming); Store.save(); toast("Progress imported ✓"); route();
       } catch (e) { toast("That file isn't a Python Lab progress file."); }
     };
     let resetArmed = false;
     const resetBtn = el("button", { class: "btn ghost danger" }, "Reset all progress");
     resetBtn.onclick = () => {
       if (!resetArmed) { resetArmed = true; resetBtn.textContent = "Really erase everything?"; setTimeout(() => { resetArmed = false; resetBtn.textContent = "Reset all progress"; }, 3500); return; }
-      const theme = Store.data.theme;
-      Store.data = { solved: {}, code: {}, hints: {}, last: null, playground: null, theme };
+      Store.data = Sync.empty();
+      Store.data.resetAt = Date.now();
       Store.save(); toast("Progress reset"); route();
     };
+    const account = window.CloudUI ? window.CloudUI.homeNote() : null;
     main.append(el("section", { class: "tools" },
       el("h2", {}, "Your progress"),
-      el("p", { class: "muted" }, "Progress lives in this browser only. To continue on another phone or computer, export it here and import it there."),
+      account || el("p", { class: "muted" }, "Progress lives in this browser only. To continue on another phone or computer, export it here and import it there."),
       el("div", { class: "tool-row" },
         el("button", { class: "btn ghost", onclick: () => {
           const blob = new Blob([JSON.stringify(Store.data, null, 1)], { type: "application/json" });
@@ -497,7 +527,7 @@
   }
 
   function pageChapter(ch, exSlug) {
-    Store.data.last = ch.id; saveSoon();
+    if (Store.data.last !== ch.id) { Store.data.last = ch.id; Store.touch("lastTs"); saveSoon(); }
     const part = COURSE.parts.find((p) => p.n === ch.part);
     const st = chapterStats(ch);
     const prev = COURSE.chapters[ch.n - 2];
@@ -558,7 +588,7 @@
     const runBtn = el("button", { class: "btn run" }, "▶ Run");
     const cm = makeEditor(edHost, Store.data.playground || EXAMPLES.Hello, { onRun: () => go() });
     const io = inputBox("", "x = input()");
-    cm.on("change", () => { Store.data.playground = cm.getValue(); saveSoon(); });
+    cm.on("change", () => { Store.data.playground = cm.getValue(); Store.touch("playgroundTs"); saveSoon(); });
     pick.onchange = () => { if (pick.value) { cm.setValue(EXAMPLES[pick.value]); pick.value = ""; } };
     async function go() {
       if (runBtn._stop) { PyRunner.stop(); return; }
@@ -594,8 +624,8 @@
   function bootChrome() {
     applyTheme();
     $("#theme-btn").onclick = () => {
-      Store.data.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-      Store.save(); applyTheme();
+      localStorage.setItem(THEME_KEY, document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+      applyTheme();
     };
     $("#menu-btn").onclick = () => document.body.classList.toggle("nav-open");
     $("#scrim").onclick = () => document.body.classList.remove("nav-open");
@@ -606,6 +636,26 @@
       pill.lastChild.textContent = { loading: "Python loading…", ready: "Python ready", busy: "Running…", error: "Python failed" }[s];
     });
   }
+
+  // ---------- interface for js/cloud.js (accounts + online sync) ----------
+  let markReady;
+  window.PythonLab = {
+    Store, GUEST_KEY, toast, el, esc,
+    ready: new Promise((r) => { markReady = r; }),
+    userKey: (uid) => `${GUEST_KEY}.u.${uid}`,
+    readGuest: () => Sync.normalise(readJSON(GUEST_KEY)),
+    clearGuest: () => localStorage.removeItem(GUEST_KEY),
+    useStore(key) {                       // switch between guest and account progress
+      if (Store.key === key) return;
+      Store.load(key);
+      if (COURSE) route();
+    },
+    refresh(full) {                       // redraw after progress arrived from another device
+      if (!COURSE) return;
+      const onHome = !/^#\/(learn|playground)/.test(location.hash);
+      if (full || onHome) route(); else buildSidebar();
+    },
+  };
 
   async function boot() {
     bootChrome();
@@ -619,6 +669,7 @@
     }
     window.addEventListener("hashchange", route);
     route();
+    markReady();
   }
   boot();
 })();

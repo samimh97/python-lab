@@ -7,7 +7,7 @@
 - **70 auto-checked exercises.** Each has hints, a model solution, and a checklist that tells you exactly what's still wrong
 - **numpy, pandas, matplotlib and scikit-learn** load on demand; plots appear right under your code
 - **Playground** for free experiments, with `input()` support, a **Stop** button for runaway loops, and friendly explanations of error messages
-- Your **progress and code are saved** in the browser. Export/import moves them between devices
+- **Accounts:** sign in with email + password and your progress and code are saved online, so you continue on any device where you left off (optional, set up once with a free Firebase project, see below). Without an account, progress stays in the browser and export/import moves it
 
 ## Course map
 
@@ -31,6 +31,10 @@ js/app.js             pages, editors, exercises, progress
 js/content.js         parses the chapter Markdown files
 js/python.js          talks to the Python worker (queue, Stop, timeout)
 js/worker.js          loads Pyodide and runs code
+js/config.js          Firebase settings for accounts (empty = accounts off)
+js/cloud.js           sign-in dialog, account menu, online sync
+js/sync.js            merges progress from two devices
+firestore.rules       server rule: each account can only touch its own progress
 py/harness.py         runs learner code: captures output, feeds input(), runs checks, collects plots
 content/chapters.json chapter list
 content/NN-name.md    one file per chapter: lesson + exercises
@@ -49,6 +53,25 @@ python3 -m http.server 8000
 ## Publish with GitHub Pages
 
 Push this folder to a GitHub repository, then go to **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`. The site appears at `https://<username>.github.io/<repo>/` a minute later.
+
+## Accounts (sign in to save progress online)
+
+GitHub Pages only serves files, so logins and online progress use **Firebase** (Google's free backend: Authentication + Cloud Firestore). The free "Spark" plan is plenty for this, and you don't need a credit card. One-time setup, about 10 minutes:
+
+1. Open **https://console.firebase.google.com**, click **Create a project**, name it (e.g. `python-lab`) and turn Google Analytics off.
+2. **Build → Authentication → Get started → Sign-in method → Email/Password → Enable → Save.**
+3. **Build → Firestore Database → Create database**: pick a location near you and choose **production mode**.
+4. In Firestore open the **Rules** tab, replace everything with the contents of [`firestore.rules`](firestore.rules), and click **Publish**.
+5. **Project settings (⚙️) → General → Your apps → Web (`</>`)**: register an app (any nickname; no Firebase Hosting needed). Copy the `firebaseConfig = { ... }` values it shows.
+6. Paste them into [`js/config.js`](js/config.js) in place of `null`, then commit and push. A **Sign in** button appears in the top bar.
+
+Optional: once you have created your own account, you can stop strangers from making accounts under **Authentication → Settings → User actions → untick "Enable create (sign-up)"**.
+
+Notes:
+- The config values are **not secret**: they only identify the project. The security rule makes sure each signed-in person can read and write only their own progress document (`progress/{uid}`).
+- "Forgot password?" sends a reset email from Firebase (`noreply@<project>.firebaseapp.com`); check the spam folder the first time.
+- Progress is merged between devices: a solved exercise stays solved, the most recently edited code wins, and "Reset all progress" resets everywhere.
+- To test accounts locally without a real project, run the Firebase emulators (`npx firebase-tools emulators:start --only auth,firestore --project demo-python-lab`) and open the site with `?emulator` in the URL.
 
 ## Writing or editing chapters
 
