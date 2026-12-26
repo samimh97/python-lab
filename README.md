@@ -59,8 +59,8 @@ Push this folder to a GitHub repository, then go to **Settings → Pages → Bui
 GitHub Pages only serves files, so logins and online progress use **Firebase** (Google's free backend: Authentication + Cloud Firestore). The free "Spark" plan is plenty for this, and you don't need a credit card. One-time setup, about 10 minutes:
 
 1. Open **https://console.firebase.google.com**, click **Create a project**, name it (e.g. `python-lab`) and turn Google Analytics off.
-2. **Build → Authentication → Get started → Sign-in method → Email/Password → Enable → Save.**
-3. **Build → Firestore Database → Create database**: pick a location near you and choose **production mode**.
+2. **Security → Authentication → Get started → Sign-in method → Email/Password → Enable → Save** (in older consoles this is under *Build*; or use the direct link https://console.firebase.google.com/project/_/authentication/providers and pick your project).
+3. **Firestore Database → Create database** (under *Databases & Storage*, or *Build* in older consoles; direct link https://console.firebase.google.com/project/_/firestore): pick a location near you and choose **production mode**.
 4. In Firestore open the **Rules** tab, replace everything with the contents of [`firestore.rules`](firestore.rules), and click **Publish**.
 5. **Project settings (⚙️) → General → Your apps → Web (`</>`)**: register an app (any nickname; no Firebase Hosting needed). Copy the `firebaseConfig = { ... }` values it shows.
 6. Paste them into [`js/config.js`](js/config.js) in place of `null`, then commit and push. A **Sign in** button appears in the top bar.
