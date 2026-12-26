@@ -1,0 +1,30 @@
+{
+  "parts": [
+    { "n": 1, "title": "Foundations", "blurb": "Talk to the computer: values, text, decisions, loops, collections and your own functions." },
+    { "n": 2, "title": "Real Programs", "blurb": "Handle errors, work with files, use the standard library, design classes and write idiomatic, Pythonic code." },
+    { "n": 3, "title": "Data Analysis", "blurb": "Crunch numbers with NumPy, tame tables with pandas and tell stories with plots." },
+    { "n": 4, "title": "Machine Learning", "blurb": "Teach the computer from examples: regression, classification and honest evaluation with scikit-learn." }
+  ],
+  "chapters": [
+    { "id": "01-hello", "part": 1, "emoji": "👋", "title": "Hello, Python!", "summary": "Run your first program, print messages and leave notes for humans with comments." },
+    { "id": "02-numbers", "part": 1, "emoji": "🔢", "title": "Numbers & Variables", "summary": "Use Python as a super calculator and give names to the values you compute." },
+    { "id": "03-strings", "part": 1, "emoji": "🧵", "title": "Working with Text", "summary": "Strings, f-strings, indexing, slicing and the string methods you'll use every day." },
+    { "id": "04-decisions", "part": 1, "emoji": "🔀", "title": "Making Decisions", "summary": "Ask the user for input, compare values and branch with if, elif and else." },
+    { "id": "05-loops", "part": 1, "emoji": "🔁", "title": "Loops", "summary": "Repeat work with for and while, count with range, and stop early with break." },
+    { "id": "06-lists", "part": 1, "emoji": "📋", "title": "Lists", "summary": "Store many values in order: grow, shrink, sort, slice and loop over them." },
+    { "id": "07-dicts", "part": 1, "emoji": "🗂️", "title": "Dictionaries, Tuples & Sets", "summary": "Look things up by key, pack values into tuples and find unique items with sets." },
+    { "id": "08-functions", "part": 1, "emoji": "🧩", "title": "Functions", "summary": "Package code into reusable functions with parameters, defaults and return values." },
+    { "id": "09-errors", "part": 2, "emoji": "🛟", "title": "Errors & Exceptions", "summary": "Read tracebacks, catch problems with try/except and raise your own errors." },
+    { "id": "10-files", "part": 2, "emoji": "📁", "title": "Files", "summary": "Read and write text and CSV files safely with the with statement." },
+    { "id": "11-modules", "part": 2, "emoji": "📦", "title": "Modules & the Standard Library", "summary": "Import tools you didn't have to write: math, random, datetime, collections and more." },
+    { "id": "12-classes", "part": 2, "emoji": "🏗️", "title": "Classes & Objects", "summary": "Bundle data and behaviour together, use inheritance and special methods." },
+    { "id": "13-pythonic", "part": 2, "emoji": "✨", "title": "Pythonic Python", "summary": "Comprehensions, generators, lambda, sorting keys, zip and enumerate: the idioms pros use." },
+    { "id": "14-advanced", "part": 2, "emoji": "🎩", "title": "Decorators & Context Managers", "summary": "Functions that wrap functions, *args/**kwargs and your own with-blocks." },
+    { "id": "15-numpy", "part": 3, "emoji": "🧮", "title": "NumPy Arrays", "summary": "Fast maths on whole arrays at once: vectorising, boolean masks and statistics." },
+    { "id": "16-pandas", "part": 3, "emoji": "🐼", "title": "pandas DataFrames", "summary": "Load, select, filter and add columns to tables of data." },
+    { "id": "17-wrangling", "part": 3, "emoji": "🧹", "title": "Cleaning & Grouping Data", "summary": "Fix missing values and messy text, then summarise with groupby." },
+    { "id": "18-plotting", "part": 3, "emoji": "📈", "title": "Plotting with matplotlib", "summary": "Turn numbers into line plots, scatter plots, bar charts and histograms." },
+    { "id": "19-ml-regression", "part": 4, "emoji": "🤖", "title": "Your First ML Model", "summary": "What machine learning is, train/test splits, and predicting numbers with linear regression." },
+    { "id": "20-ml-classification", "part": 4, "emoji": "🎯", "title": "Classification & Evaluation", "summary": "Predict categories with k-nearest neighbours and decision trees, and measure them honestly." }
+  ]
+}
