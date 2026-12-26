@@ -318,10 +318,20 @@ pre.out .stderr { color: #f0b44c; }
 .am-sync .sync-dot { border: none; }
 .am-item { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text); padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 14.5px; }
 .am-item:hover { background: var(--surface-2); }
+a.am-item, a.btn { text-decoration: none; }
+.auth-step { display: flex; gap: 12px; align-items: flex-start; }
+.auth-step > b { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; margin-top: 8px;
+  background: var(--accent); color: #fff; font-size: 14px; }
+.auth-step > div, .auth-step > label { flex: 1; min-width: 0; }
+.auth-step .btn.big { width: 100%; justify-content: center; text-align: center; }
+.auth-how { margin: 8px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+.auth-how code { font-size: 12.5px; }
+.auth-fine { margin: 2px 0 0; line-height: 1.45; }
 .auth-dialog { border: 1px solid var(--border); border-radius: 18px; padding: 26px 28px 22px; width: min(420px, calc(100vw - 24px));
   background: var(--surface); color: var(--text); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
 .auth-dialog::backdrop { background: rgba(10, 14, 22, .55); backdrop-filter: blur(2px); }
-.auth-dialog h2 { margin: 0 0 4px; font-size: 1.3rem; }
+.auth-dialog h2 { margin: 0 0 4px; font-size: 1.3rem; padding-right: 34px; }
+.auth-dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
 .auth-close { position: absolute; top: 12px; right: 12px; height: 32px; min-width: 32px; font-size: 14px; }
 .auth-tabs { display: flex; gap: 4px; background: var(--surface-2); padding: 4px; border-radius: 10px; margin: 14px 0 16px; }
 .auth-tab { flex: 1; border: none; background: none; color: var(--muted); padding: 8px; border-radius: 7px; cursor: pointer; font-weight: 650; }

@@ -7,7 +7,7 @@
 - **70 auto-checked exercises.** Each has hints, a model solution, and a checklist that tells you exactly what's still wrong
 - **numpy, pandas, matplotlib and scikit-learn** load on demand; plots appear right under your code
 - **Playground** for free experiments, with `input()` support, a **Stop** button for runaway loops, and friendly explanations of error messages
-- **Accounts:** sign in with email + password and your progress and code are saved online, so you continue on any device where you left off (optional, set up once with a free Firebase project, see below). Without an account, progress stays in the browser and export/import moves it
+- **Sign in with GitHub** and your progress and code are saved online in your own GitHub account, so you continue on any device where you left off (see below). Without signing in, progress stays in the browser and export/import moves it
 
 ## Course map
 
@@ -31,10 +31,8 @@ js/app.js             pages, editors, exercises, progress
 js/content.js         parses the chapter Markdown files
 js/python.js          talks to the Python worker (queue, Stop, timeout)
 js/worker.js          loads Pyodide and runs code
-js/config.js          Firebase settings for accounts (empty = accounts off)
-js/cloud.js           sign-in dialog, account menu, online sync
+js/cloud.js           GitHub sign-in, account menu, online sync
 js/sync.js            merges progress from two devices
-firestore.rules       server rule: each account can only touch its own progress
 py/harness.py         runs learner code: captures output, feeds input(), runs checks, collects plots
 content/chapters.json chapter list
 content/NN-name.md    one file per chapter: lesson + exercises
@@ -54,24 +52,24 @@ python3 -m http.server 8000
 
 Push this folder to a GitHub repository, then go to **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`. The site appears at `https://<username>.github.io/<repo>/` a minute later.
 
-## Accounts (sign in to save progress online)
+## Saving progress online (sign in with GitHub)
 
-GitHub Pages only serves files, so logins and online progress use **Firebase** (Google's free backend: Authentication + Cloud Firestore). The free "Spark" plan is plenty for this, and you don't need a credit card. One-time setup, about 10 minutes:
+There is nothing to set up: no server, no database. Progress is stored in **your own GitHub account**, in one private note (a *secret gist* called `python-lab-progress.json`).
 
-1. Open **https://console.firebase.google.com**, click **Create a project**, name it (e.g. `python-lab`) and turn Google Analytics off.
-2. **Security → Authentication → Get started → Sign-in method → Email/Password → Enable → Save** (in older consoles this is under *Build*; or use the direct link https://console.firebase.google.com/project/_/authentication/providers and pick your project).
-3. **Firestore Database → Create database** (under *Databases & Storage*, or *Build* in older consoles; direct link https://console.firebase.google.com/project/_/firestore): pick a location near you and choose **production mode**.
-4. In Firestore open the **Rules** tab, replace everything with the contents of [`firestore.rules`](firestore.rules), and click **Publish**.
-5. **Project settings (⚙️) → General → Your apps → Web (`</>`)**: register an app (any nickname; no Firebase Hosting needed). Copy the `firebaseConfig = { ... }` values it shows.
-6. Paste them into [`js/config.js`](js/config.js) in place of `null`, then commit and push. A **Sign in** button appears in the top bar.
+To sign in on a device:
 
-Optional: once you have created your own account, you can stop strangers from making accounts under **Authentication → Settings → User actions → untick "Enable create (sign-up)"**.
+1. Press **Sign in** (top right) → **Get my key from GitHub**. GitHub opens a "New personal access token" page with the right box (**gist**) already ticked.
+2. Set **Expiration** to **No expiration** (or 1 year), press **Generate token**, and copy the key (`ghp_…`).
+3. Paste it into Python Lab and press **Sign in**.
+
+Do the same on your phone, laptop, etc. Each device can have its own key (they appear under GitHub → Settings → Developer settings → Personal access tokens, where you can delete one any time, e.g. for a lost phone).
 
 Notes:
-- The config values are **not secret**: they only identify the project. The security rule makes sure each signed-in person can read and write only their own progress document (`progress/{uid}`).
-- "Forgot password?" sends a reset email from Firebase (`noreply@<project>.firebaseapp.com`); check the spam folder the first time.
-- Progress is merged between devices: a solved exercise stays solved, the most recently edited code wins, and "Reset all progress" resets everywhere.
-- To test accounts locally without a real project, run the Firebase emulators (`npx firebase-tools emulators:start --only auth,firestore --project demo-python-lab`) and open the site with `?emulator` in the URL.
+- The key can only create and edit gists. It can't read or change your repositories or code. It is stored only in that browser and only sent to `api.github.com`.
+- A secret gist doesn't appear on your profile or in search, but anyone who has its exact link can open it. It holds only exercise progress and the code you typed.
+- Progress is merged between devices: a solved exercise stays solved, the most recently edited code wins, and "Reset all progress" resets everywhere. Changes are saved a few seconds after you stop typing and when you leave the page; "Sync now" in the account menu pulls the latest from other devices.
+- Deleting the gist erases the online copy (each device still keeps its own).
+- Fine-grained tokens (`github_pat_…`) work too if they have **Account permissions → Gists: Read and write**.
 
 ## Writing or editing chapters
 
